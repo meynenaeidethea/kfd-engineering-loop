@@ -1,32 +1,30 @@
-package kfd
+package kfd.analyzer
 
 import java.io.File
 import java.nio.file.Files
-import kotlin.system.exitProcess
 
 private val ignoredDirectories = setOf(".git", ".gradle", "build")
 private val allowedExtensions = setOf("kt", "kts", "md")
 private const val LONGEST_FILES_LIMIT = 3
 
-private data class FileStats(
+data class FileStats(
     val relativePath: String,
     val extension: String,
     val lineCount: Int,
 )
 
-fun main(args: Array<String>) {
-    val path = args.singleOrNull()
-    if (path == null) {
-        System.err.println("Use only one argument: path to catalog")
-        exitProcess(1)
-    }
+data class ExtensionStats(
+    val extension: String,
+    val fileCount: Int,
+    val lineCount: Int,
+)
 
-    val root = File(path)
-    if (!root.isDirectory){
-        System.err.println("Path must be a directory")
-        exitProcess(1)
-    }
+data class RepoReport(
+    val byExtension: List<ExtensionStats>,
+    val longestFiles: List<FileStats>,
+)
 
+fun analyze(root: File): RepoReport {
     val files = root.walkTopDown()
         .onEnter { directory ->
             directory.name !in ignoredDirectories && !Files.isSymbolicLink(directory.toPath())
@@ -38,16 +36,15 @@ fun main(args: Array<String>) {
             FileStats(
                 relativePath = file.relativeTo(root).path,
                 extension = file.extension,
-                lineCount = file.useLines() { lines -> lines.count() }
+                lineCount = file.useLines { lines -> lines.count() }
             )
         }
         .toList()
 
     val filesByExtension = files.groupBy { it.extension }.toSortedMap()
 
-    for ((extension, files) in filesByExtension) {
-        val totalLines = files.sumOf { it.lineCount }
-        println("$extension: ${files.size} files, $totalLines lines")
+    val byExtension = filesByExtension.map { (extension, group) ->
+        ExtensionStats(extension, group.size, group.sumOf { it.lineCount })
     }
 
     val longestFiles = files
@@ -56,9 +53,6 @@ fun main(args: Array<String>) {
         )
         .take(LONGEST_FILES_LIMIT)
 
-    for (file in longestFiles) {
-        println("${file.relativePath}: ${file.lineCount} lines")
-    }
-
-
+    return RepoReport(byExtension, longestFiles)
 }
+

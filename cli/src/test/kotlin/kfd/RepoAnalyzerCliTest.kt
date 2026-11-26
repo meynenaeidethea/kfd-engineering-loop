@@ -3,6 +3,7 @@ package kfd
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
+import kfd.analyzer.RepoReport
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -71,10 +72,13 @@ class RepoAnalyzerCliTest {
 
     private fun runAnalyzer(root: File): CliResult {
         val mainClassName = "kfd.RepoAnalyzerCliKt"
-        val classpath = listOf(Class.forName(mainClassName), Unit::class.java)
-            .joinToString(File.pathSeparator) { type ->
-                Path.of(type.protectionDomain.codeSource.location.toURI()).toString()
-            }
+        val classpath = listOf(
+            Class.forName(mainClassName),
+            Unit::class.java,
+            RepoReport::class.java,
+        ).joinToString(File.pathSeparator) { type ->
+            Path.of(type.protectionDomain.codeSource.location.toURI()).toString()
+        }
         val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
         val stdout = tempDirectory.resolve("stdout.txt").toFile()
         val stderr = tempDirectory.resolve("stderr.txt").toFile()
