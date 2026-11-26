@@ -44,7 +44,7 @@ fun analyze(root: File): RepoReport {
     val filesByExtension = files.groupBy { it.extension }.toSortedMap()
 
     val byExtension = filesByExtension.map { (extension, group) ->
-        ExtensionStats(extension, group.size, group.sumOf { it.lineCount })
+        ExtensionStats(extension, group.size, group.fold(0) { total, file -> total + file.lineCount })
     }
 
     val longestFiles = files
